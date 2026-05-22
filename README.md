@@ -399,20 +399,6 @@ ssh demo@YOUR_IMAGEMODE_VM_IP 'sudo bootc status'
 # Destroy VMs and cleanup
 ansible-playbook playbooks/99-cleanup.yaml
 ```
-
-## Comparison to Summit2026_Demo
-
-This project simplifies the original Summit2026_Demo by:
-
-- **75% reduction** in registry configuration duplication
-- **67% reduction** in firewall setup duplication
-- **~95% reduction** in web content duplication (templated vs. inline HTML)
-- **80% reduction** in variable duplication (centralized in group_vars)
-- Role-based organization for reusability
-- Converted shell scripts to Ansible playbooks
-
-Same functionality, cleaner code, easier maintenance.
-
 ## License
 
 Created for Red Hat Summit 2026 Lightning Talk demonstration.
