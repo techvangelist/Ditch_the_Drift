@@ -1,0 +1,31 @@
+---
+# Discover Workloads - 5-Step Blueprint Discovery
+
+- name: Run Workload Discovery
+  hosts: demo_servers
+  gather_facts: true
+  become: true
+  tags: [discovery, workload]
+
+  roles:
+    - role: workload_discovery
+
+- name: Display discovery summary
+  hosts: localhost
+  gather_facts: false
+  tags: [discovery, workload]
+
+  tasks:
+    - name: Show discovery completion
+      ansible.builtin.debug:
+        msg: |
+          ╔════════════════════════════════════════════════════════╗
+          ║   Workload Discovery Complete                          ║
+          ╚════════════════════════════════════════════════════════╝
+
+          Reports generated for:
+          {% for host in groups['demo_servers'] %}
+            - {{ host }}: /tmp/discovery-reports/{{ host }}-discovery.md
+          {% endfor %}
+
+          Review reports to assess bootc compatibility and plan migration strategy.

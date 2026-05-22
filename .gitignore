@@ -1,0 +1,96 @@
+# Ansible-specific
+*.retry
+/tmp/
+/inventory/group_vars/vault.yaml
+/inventory/host_vars/*/vault.yaml
+*.vault
+.vault_pass
+.vault_password
+*.secret
+
+# Ansible fact caching
+/ansible_facts/
+/tmp/ansible_facts/
+*.facts
+
+# Ansible Galaxy
+.galaxy_install_info
+
+# Environment-specific configuration files
+# Users should copy .example files and customize
+/inventory/hosts.yaml
+/inventory/group_vars/all.yaml
+/ansible.cfg
+/roles/vm_provisioner/files/kickstart-traditional.cfg
+/roles/vm_provisioner/files/kickstart-imagemode-bootc.cfg
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+*.log
+
+# Virtual environments
+venv/
+ENV/
+env/
+.venv
+
+# IDE and editors
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+*.bak
+
+# SSH keys
+*.pem
+*.key
+id_rsa
+id_rsa.pub
+id_ed25519
+id_ed25519.pub
+
+# Terraform (if used for infrastructure)
+*.tfstate
+*.tfstate.*
+.terraform/
+*.tfvars
+
+# Discovery reports (generated output)
+/tmp/discovery-reports/
+*-discovery.md
+
+# OS-specific
+.DS_Store
+Thumbs.db
+
+# Documentation
+NEXT_STEPS.md
+VALIDATION-RESULTS.md
+FINAL-VALIDATION-REPORT.md
+ISSUES-FOUND.md
+CLAUDE.md
+GITHUB_PREP_SUMMARY.md
+QUICKSTART.md
+

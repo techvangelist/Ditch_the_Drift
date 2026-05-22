@@ -1,0 +1,35 @@
+---
+# Update Traditional VM using DNF
+
+- name: Update Traditional System
+  hosts: traditional
+  gather_facts: true
+  become: true
+  tags: [update, traditional]
+
+  roles:
+    - role: system_updater
+      vars:
+        new_version: "{{ traditional_version_v2 }}"
+
+- name: Display update metrics
+  hosts: localhost
+  gather_facts: false
+  tags: [update, traditional]
+
+  tasks:
+    - name: Show traditional update summary
+      ansible.builtin.debug:
+        msg: |
+          ╔════════════════════════════════════════════════════════╗
+          ║   Traditional Update Summary                           ║
+          ╚════════════════════════════════════════════════════════╝
+
+          Update Duration: {{ hostvars[groups['traditional'][0]].update_duration | default('N/A') }} seconds
+          Method: Package-by-package DNF updates
+          Atomic: No
+          Rollback: Manual
+
+          Next Steps:
+            • Update imagemode: ansible-playbook playbooks/06-update-imagemode.yaml
+            • Compare results: ansible-playbook playbooks/08-full-demo.yaml

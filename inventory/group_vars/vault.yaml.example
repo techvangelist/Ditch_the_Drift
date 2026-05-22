@@ -1,0 +1,23 @@
+---
+# Encrypted vault file for sensitive credentials
+# COPY this file to vault.yaml and encrypt with ansible-vault
+# Command: ansible-vault encrypt inventory/group_vars/vault.yaml --vault-id YOUR_VAULT_ID@prompt
+
+# Demo user password (plain text - will be encrypted)
+vault_demo_password: YOUR_SECURE_PASSWORD
+
+# Root password (plain text - will be encrypted)
+vault_root_password: YOUR_SECURE_ROOT_PASSWORD
+
+# SSH keys (optional - add your public keys here)
+vault_ssh_public_keys:
+  - "ssh-ed25519 YOUR_PUBLIC_KEY_HERE user@hostname"
+  - "ssh-rsa YOUR_PUBLIC_KEY_HERE user@hostname"
+
+# RHSM credentials (if not using activation key)
+vault_rhsm_username: YOUR_RHSM_USERNAME
+vault_rhsm_password: YOUR_RHSM_PASSWORD
+
+# Registry credentials (if using authenticated registry)
+vault_registry_username: YOUR_REGISTRY_USERNAME
+vault_registry_password: YOUR_REGISTRY_PASSWORD

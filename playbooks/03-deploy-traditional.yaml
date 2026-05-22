@@ -1,0 +1,14 @@
+---
+# Deploy Traditional Web Server
+
+- name: Deploy Web Server on Traditional VM
+  hosts: traditional
+  gather_facts: true
+  become: true
+  tags: [deploy, traditional]
+
+  roles:
+    - role: webserver
+      vars:
+        deployment_mode: traditional
+        version: "{{ traditional_version_v1 }}"

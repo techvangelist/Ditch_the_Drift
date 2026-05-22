@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>RHEL 10 {{ 'Image Mode' if deployment_mode == 'imagemode' else 'Traditional' }} - {{ version }}</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, {{ color_schemes[deployment_mode + '_' + version.replace('.', '_') if deployment_mode + '_' + version.replace('.', '_') in color_schemes else deployment_mode + '_v1' ].gradient_start }} 0%, {{ color_schemes[deployment_mode + '_' + version.replace('.', '_') if deployment_mode + '_' + version.replace('.', '_') in color_schemes else deployment_mode + '_v1' ].gradient_end }} 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .container {
+            background-color: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            max-width: 800px;
+            margin: 20px;
+        }
+        h1 {
+            color: {{ color_schemes[deployment_mode + '_' + version.replace('.', '_') if deployment_mode + '_' + version.replace('.', '_') in color_schemes else deployment_mode + '_v1' ].primary_color }};
+            margin-top: 0;
+            border-bottom: 3px solid {{ color_schemes[deployment_mode + '_' + version.replace('.', '_') if deployment_mode + '_' + version.replace('.', '_') in color_schemes else deployment_mode + '_v1' ].primary_color }};
+            padding-bottom: 15px;
+        }
+        h2 {
+            color: #333;
+            font-size: 1.3em;
+        }
+        .info {
+            background-color: {{ color_schemes[deployment_mode + '_' + version.replace('.', '_') if deployment_mode + '_' + version.replace('.', '_') in color_schemes else deployment_mode + '_v1' ].background_color }};
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            border-left: 5px solid {{ color_schemes[deployment_mode + '_' + version.replace('.', '_') if deployment_mode + '_' + version.replace('.', '_') in color_schemes else deployment_mode + '_v1' ].primary_color }};
+        }
+        .info strong {
+            color: {{ color_schemes[deployment_mode + '_' + version.replace('.', '_') if deployment_mode + '_' + version.replace('.', '_') in color_schemes else deployment_mode + '_v1' ].primary_color }};
+        }
+        .version {
+            background-color: {% if 'v2' in version or '2.0' in version %}#38ef7d{% else %}#4CAF50{% endif %};
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            display: inline-block;
+            font-weight: bold;
+            margin: 10px 0;
+{% if 'v2' in version or '2.0' in version %}
+            animation: pulse 2s ease-in-out infinite;
+{% endif %}
+        }
+{% if 'v2' in version or '2.0' in version %}
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+{% endif %}
+        .badge {
+            background-color: {{ color_schemes[deployment_mode + '_' + version.replace('.', '_') if deployment_mode + '_' + version.replace('.', '_') in color_schemes else deployment_mode + '_v1' ].primary_color }};
+            color: white;
+            padding: 3px 10px;
+            border-radius: 5px;
+            font-size: 0.9em;
+            margin-left: 10px;
+        }
+        .new-badge {
+            background-color: #ff6b6b;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 0.8em;
+            font-weight: bold;
+            margin-left: 5px;
+        }
+        ul {
+            line-height: 1.8;
+        }
+{% if deployment_mode == 'traditional' and ('v2' in version or '2.0' in version) %}
+        .warning {
+            background: #f8d7da;
+            border-left: 5px solid #f5c6cb;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+{% endif %}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>RHEL 10 Demo Server{% if 'v2' in version or '2.0' in version %} - UPDATED!{% endif %}</h1>
+        <div class="version">Version {{ version }}</div>
+        <h2>{{ 'Image-Based Management Mode' if deployment_mode == 'imagemode' else 'Traditional Package Management' }} <span class="badge">{% if 'v2' in version or '2.0' in version %}UPDATED{% else %}BASELINE{% endif %}</span></h2>
+
+        <div class="info">
+            <strong>Update Method:</strong> {{ 'Bootc (Container Image)' if deployment_mode == 'imagemode' else 'DNF package-by-package' }}<br>
+            <strong>Version:</strong> {{ version }}<br>
+            <strong>Hostname:</strong> {{ ansible_hostname }}<br>
+            <strong>IP Address:</strong> {{ ansible_host }}<br>
+            <strong>Deployment:</strong> {{ ansible_date_time.iso8601 if ansible_date_time is defined else 'N/A' }}
+        </div>
+
+{% if 'v2' in version or '2.0' in version %}
+        <h3>What's New in Version 2:</h3>
+        <ul>
+{% if deployment_mode == 'imagemode' %}
+            <li><strong>Additional Tools:</strong> tcpdump, traceroute, bind-utils, wget <span class="new-badge">NEW</span></li>
+            <li><strong>Security Updates:</strong> Latest patches applied</li>
+            <li><strong>Performance:</strong> Optimized configuration</li>
+            <li><strong>Updated Design:</strong> Green gradient theme (vs. purple v1)</li>
+{% else %}
+            <li><strong>Enhanced Tools:</strong> iotop-c, tcpdump, rsync, nmap-ncat <span class="new-badge">NEW</span></li>
+            <li><strong>Security Updates:</strong> Latest packages and patches</li>
+            <li><strong>Apache Security:</strong> Enhanced headers configured</li>
+            <li><strong>Network Utilities:</strong> curl, wget, nmap-ncat</li>
+{% endif %}
+        </ul>
+{% endif %}
+
+        <h3>Features of This {{ 'Image' if deployment_mode == 'imagemode' else 'Deployment' }}:</h3>
+        <ul>
+{% if deployment_mode == 'imagemode' %}
+            <li><strong>Atomic Updates:</strong> All-or-nothing deployment</li>
+            <li><strong>Pre-tested:</strong> Golden image validated before deployment</li>
+            <li><strong>Reproducible:</strong> Consistent state across all systems</li>
+            <li><strong>Rollback:</strong> Automatic rollback on failure</li>
+            <li><strong>Immutable:</strong> Read-only OS, container-like patterns</li>
+{% else %}
+            <li><strong>Package Management:</strong> Traditional DNF-based updates</li>
+            <li><strong>Flexibility:</strong> Granular package control</li>
+            <li><strong>Familiar:</strong> Standard RHEL administration</li>
+            <li><strong>Service Control:</strong> Individual service management</li>
+{% endif %}
+        </ul>
+
+{% if deployment_mode == 'traditional' and ('v2' in version or '2.0' in version) %}
+        <div class="warning">
+            <strong>⚠ Traditional Update Characteristics:</strong>
+            <ul>
+                <li>Sequential package updates (non-atomic)</li>
+                <li>Services restarted during update</li>
+                <li>Manual rollback required if issues occur</li>
+                <li>Longer update time (5-15 minutes)</li>
+            </ul>
+        </div>
+{% endif %}
+
+        <h3>Included Components:</h3>
+        <ul>
+            <li>Apache HTTP Server with mod_ssl</li>
+            <li>Firewalld for security</li>
+            <li>Cockpit web console</li>
+{% if deployment_mode == 'imagemode' %}
+            <li>Bootc for image management</li>
+            <li>Podman for containers</li>
+{% if 'v2' in version %}
+            <li>Network diagnostics (tcpdump, traceroute) <span class="new-badge">NEW</span></li>
+            <li>DNS tools (bind-utils) <span class="new-badge">NEW</span></li>
+{% endif %}
+{% else %}
+{% if 'v2' in version or '2.0' in version %}
+            <li>System monitoring (iotop-c, tcpdump) <span class="new-badge">NEW</span></li>
+            <li>Network utilities (curl, wget, nmap-ncat) <span class="new-badge">NEW</span></li>
+            <li>File synchronization (rsync) <span class="new-badge">NEW</span></li>
+{% endif %}
+{% endif %}
+        </ul>
+
+        <p style="color: #666; margin-top: 30px; padding-top: 20px; border-top: 1px solid #ddd; text-align: center;">
+            <em>{{ 'Updated via Atomic Bootc Deployment' if deployment_mode == 'imagemode' else 'Updated via Traditional DNF' }} | Summit 2026 Demo</em>
+        </p>
+    </div>
+</body>
+</html>

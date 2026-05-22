@@ -1,0 +1,8 @@
+---
+# Default variables for vm_provisioner role
+
+vm_network: default
+vm_storage_pool: default
+vm_install_timeout: 1800
+vm_graphics: vnc
+vm_console: pty,target_type=serial

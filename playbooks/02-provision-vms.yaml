@@ -1,0 +1,94 @@
+---
+# Provision VMs on KVM host
+
+- name: Provision Traditional VM
+  hosts: registry
+  gather_facts: true
+  become: true
+  tags: [provision, vms, traditional]
+
+  vars:
+    vm_name: "{{ vm_specs.traditional.name }}"
+    vm_type: traditional
+    vm_memory: "{{ vm_specs.traditional.memory }}"
+    vm_vcpus: "{{ vm_specs.traditional.vcpus }}"
+    vm_disk_size: "{{ vm_specs.traditional.disk_size }}"
+    vm_ip: "{{ vm_specs.traditional.ip }}"
+    vm_network: bridge1
+    vm_storage_pool: vm_pool
+
+  roles:
+    - role: vm_provisioner
+
+- name: Store Traditional VM provisioning metrics
+  hosts: localhost
+  gather_facts: false
+  tags: [provision, vms, traditional]
+
+  tasks:
+    - name: Save traditional provisioning duration
+      ansible.builtin.set_fact:
+        traditional_provision_duration: "{{ hostvars['localhost']['provision_duration'] | default(0) }}"
+
+- name: Configure Registry Client on Traditional VM
+  hosts: traditional
+  gather_facts: true
+  become: true
+  tags: [provision, vms, traditional, registry_client]
+
+  roles:
+    - role: registry_client
+
+- name: Provision Imagemode VM
+  hosts: registry
+  gather_facts: true
+  become: true
+  tags: [provision, vms, imagemode]
+
+  vars:
+    vm_name: "{{ vm_specs.imagemode.name }}"
+    vm_type: imagemode-bootc
+    vm_memory: "{{ vm_specs.imagemode.memory }}"
+    vm_vcpus: "{{ vm_specs.imagemode.vcpus }}"
+    vm_disk_size: "{{ vm_specs.imagemode.disk_size }}"
+    vm_ip: "{{ vm_specs.imagemode.ip }}"
+    vm_network: bridge1
+    vm_storage_pool: vm_pool
+
+  roles:
+    - role: vm_provisioner
+
+- name: Store Imagemode VM provisioning metrics
+  hosts: localhost
+  gather_facts: false
+  tags: [provision, vms, imagemode]
+
+  tasks:
+    - name: Save imagemode provisioning duration
+      ansible.builtin.set_fact:
+        imagemode_provision_duration: "{{ hostvars['localhost']['provision_duration'] | default(0) }}"
+
+- name: Display provisioning completion
+  hosts: localhost
+  gather_facts: false
+  tags: [provision, vms]
+
+  tasks:
+    - name: Show next steps
+      ansible.builtin.debug:
+        msg: |
+          ╔════════════════════════════════════════════════════════╗
+          ║   VM Provisioning Complete                             ║
+          ╚════════════════════════════════════════════════════════╝
+
+          VMs Created:
+            - {{ vm_specs.traditional.name }} ({{ vm_specs.traditional.ip }})
+              ✓ Registry client configured
+              {% if traditional_provision_duration | int > 0 %}Provisioning Time: {{ traditional_provision_duration }} seconds{% endif %}
+            - {{ vm_specs.imagemode.name }} ({{ vm_specs.imagemode.ip }})
+              ✓ Registry client pre-configured in image
+              {% if imagemode_provision_duration | int > 0 %}Provisioning Time: {{ imagemode_provision_duration }} seconds{% endif %}
+
+          Next Steps:
+            1. Deploy traditional web server: ansible-playbook playbooks/03-deploy-traditional.yaml
+            2. Verify imagemode: ansible-playbook playbooks/04-verify-imagemode.yaml

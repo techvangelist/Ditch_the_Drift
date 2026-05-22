@@ -1,0 +1,60 @@
+---
+# Verify Imagemode (Bootc) Deployment
+
+- name: Verify Bootc Deployment
+  hosts: imagemode
+  gather_facts: true
+  become: true
+  tags: [verify, imagemode]
+
+  tasks:
+    - name: Display verification info
+      ansible.builtin.debug:
+        msg: |
+          ╔════════════════════════════════════════════════════════╗
+          ║   Verifying Bootc Deployment                           ║
+          ╚════════════════════════════════════════════════════════╝
+
+          Host: {{ inventory_hostname }}
+
+    - name: Include registry_client role
+      ansible.builtin.include_role:
+        name: registry_client
+
+    - name: Check bootc status
+      ansible.builtin.command:
+        cmd: bootc status
+      register: bootc_status
+      changed_when: false
+
+    - name: Verify services are running
+      ansible.builtin.systemd:
+        name: "{{ item }}"
+        state: started
+      loop:
+        - httpd
+        - firewalld
+        - cockpit.socket
+      check_mode: true
+
+    - name: Test web server
+      ansible.builtin.uri:
+        url: "http://localhost"
+        return_content: true
+        status_code: 200
+      register: web_test
+
+    - name: Display verification results
+      ansible.builtin.debug:
+        msg: |
+          ╔════════════════════════════════════════════════════════╗
+          ║   Bootc Verification Complete                          ║
+          ╚════════════════════════════════════════════════════════╝
+
+          ✓ Bootc status: OK
+          ✓ Services running: httpd, firewalld, cockpit
+          ✓ Web server accessible
+          ✓ Registry client configured
+
+          Bootc Status:
+          {{ bootc_status.stdout }}

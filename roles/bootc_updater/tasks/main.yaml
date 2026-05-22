@@ -1,0 +1,93 @@
+---
+# Bootc Updater role - Atomic bootc upgrade/rollback
+
+- name: Display bootc operation info
+  ansible.builtin.debug:
+    msg: |
+      ╔════════════════════════════════════════════════════════╗
+      ║   Bootc {{ 'Rollback' if perform_rollback else 'Upgrade' }} Operation                            ║
+      ╚════════════════════════════════════════════════════════╝
+
+      Host: {{ inventory_hostname }}
+      {% if not perform_rollback %}Target: {{ registry_host }}:{{ registry_port }}/{{ bootc_image_name }}:{{ target_image_tag }}{% endif %}
+
+- name: Include registry_client role
+  ansible.builtin.include_role:
+    name: registry_client
+
+- name: Check current bootc status
+  ansible.builtin.command:
+    cmd: bootc status --json
+  register: bootc_status_before
+  changed_when: false
+
+- name: Record start time
+  ansible.builtin.set_fact:
+    upgrade_start_time: "{{ ansible_date_time.epoch }}"
+
+- name: Perform bootc operation
+  block:
+    - name: Bootc switch to new image
+      ansible.builtin.command:
+        cmd: "bootc switch {{ registry_host }}:{{ registry_port }}/{{ bootc_image_name }}:{{ target_image_tag }}"
+      register: bootc_switch
+      changed_when: true
+      when: not perform_rollback
+
+    - name: Bootc rollback to previous image
+      ansible.builtin.command:
+        cmd: bootc rollback
+      register: bootc_rollback
+      changed_when: true
+      when: perform_rollback
+
+- name: Calculate operation duration
+  ansible.builtin.set_fact:
+    operation_duration: "{{ ansible_date_time.epoch | int - upgrade_start_time | int }}"
+
+- name: Record reboot start time
+  ansible.builtin.set_fact:
+    reboot_start_time: "{{ ansible_date_time.epoch }}"
+  when: auto_reboot
+
+- name: Reboot system to activate new image
+  ansible.builtin.reboot:
+    reboot_timeout: 300
+  when: auto_reboot
+
+- name: Wait for system to come back online
+  ansible.builtin.wait_for_connection:
+    delay: 10
+    timeout: 300
+  when: auto_reboot
+
+- name: Calculate reboot duration
+  ansible.builtin.set_fact:
+    reboot_duration: "{{ ansible_date_time.epoch | int - reboot_start_time | int }}"
+  when: auto_reboot
+
+- name: Calculate total update duration
+  ansible.builtin.set_fact:
+    total_update_duration: "{{ operation_duration | int + (reboot_duration | default(0) | int) }}"
+
+- name: Verify new bootc status
+  ansible.builtin.command:
+    cmd: bootc status
+  register: bootc_status_after
+  changed_when: false
+  when: auto_reboot
+
+- name: Display operation summary
+  ansible.builtin.debug:
+    msg: |
+      ╔════════════════════════════════════════════════════════╗
+      ║   Bootc {{ 'Rollback' if perform_rollback else 'Upgrade' }} Complete                           ║
+      ╚════════════════════════════════════════════════════════╝
+
+      ✓ Operation: {{ 'Rollback' if perform_rollback else 'Upgrade' }}
+      ✓ Staging Duration: {{ operation_duration }} seconds
+      {% if auto_reboot %}✓ Reboot Duration: {{ reboot_duration }} seconds{% endif %}
+      {% if auto_reboot %}✓ Total Duration: {{ total_update_duration }} seconds{% endif %}
+      {% if auto_reboot %}✓ System rebooted and online{% else %}⚠ Reboot required to activate new image{% endif %}
+
+      Access: http://{{ ansible_host }}

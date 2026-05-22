@@ -1,0 +1,34 @@
+---
+# Build Bootc Images on build host
+
+- name: Build Bootc Container Images
+  hosts: builder
+  gather_facts: true
+  become: true
+  tags: [build, images]
+
+  vars_files:
+    - ../inventory/group_vars/vault.yaml
+
+  roles:
+    - role: bootc_builder
+
+- name: Display build completion
+  hosts: localhost
+  gather_facts: false
+  tags: [build, images]
+
+  tasks:
+    - name: Show next steps
+      ansible.builtin.debug:
+        msg: |
+          ╔════════════════════════════════════════════════════════╗
+          ║   Bootc Images Build Complete                          ║
+          ╚════════════════════════════════════════════════════════╝
+
+          Images available in registry:
+            - {{ bootc_image_name }}:{{ bootc_image_tag_v1 }}
+            - {{ bootc_image_name }}:{{ bootc_image_tag_v2 }}
+
+          Next Steps:
+            1. Provision VMs: ansible-playbook playbooks/02-provision-vms.yaml

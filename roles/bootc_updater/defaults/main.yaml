@@ -1,0 +1,6 @@
+---
+# Default variables for bootc_updater role
+
+perform_rollback: false
+auto_reboot: true
+target_image_tag: "{{ bootc_image_tag_v2 }}"

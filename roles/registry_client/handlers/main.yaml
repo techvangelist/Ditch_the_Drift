@@ -1,0 +1,9 @@
+---
+# Handlers for registry_client role
+
+- name: Reload podman
+  ansible.builtin.systemd:
+    name: podman
+    state: restarted
+  when: ansible_facts.services['podman.service'] is defined
+  listen: Reload podman

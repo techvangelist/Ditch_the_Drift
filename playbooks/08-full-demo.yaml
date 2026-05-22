@@ -1,0 +1,106 @@
+---
+# Full Demo Workflow - Complete End-to-End Demo
+
+- name: Full Demo - Setup Infrastructure
+  import_playbook: 00-setup-infrastructure.yaml
+  tags: [infrastructure, setup]
+
+- name: Full Demo - Build Images
+  import_playbook: 01-build-images.yaml
+  tags: [build, images]
+
+- name: Full Demo - Provision VMs
+  import_playbook: 02-provision-vms.yaml
+  tags: [provision, vms]
+
+- name: Full Demo - Deploy Traditional
+  import_playbook: 03-deploy-traditional.yaml
+  tags: [deploy, traditional]
+
+- name: Full Demo - Verify Imagemode
+  import_playbook: 04-verify-imagemode.yaml
+  tags: [verify, imagemode]
+
+- name: Full Demo - Update Traditional
+  import_playbook: 05-update-traditional.yaml
+  tags: [update, traditional]
+
+- name: Full Demo - Update Imagemode
+  import_playbook: 06-update-imagemode.yaml
+  tags: [update, imagemode]
+
+- name: Full Demo - Display Comparison
+  hosts: localhost
+  gather_facts: false
+  tags: [summary, comparison]
+
+  tasks:
+    - name: Collect all metrics
+      ansible.builtin.set_fact:
+        # Provisioning metrics
+        traditional_provision_duration: "{{ hostvars['localhost'].traditional_provision_duration | default('N/A') }}"
+        imagemode_provision_duration: "{{ hostvars['localhost'].imagemode_provision_duration | default('N/A') }}"
+        # Update metrics
+        traditional_update_duration: "{{ hostvars[groups['traditional'][0]].update_duration | default('N/A') }}"
+        imagemode_operation_duration: "{{ hostvars[groups['imagemode'][0]].operation_duration | default('N/A') }}"
+        imagemode_reboot_duration: "{{ hostvars[groups['imagemode'][0]].reboot_duration | default('N/A') }}"
+        imagemode_total_duration: "{{ hostvars[groups['imagemode'][0]].total_update_duration | default('N/A') }}"
+
+    - name: Display demo comparison
+      ansible.builtin.debug:
+        msg: |
+          ╔════════════════════════════════════════════════════════╗
+          ║   Demo Complete - Performance Comparison               ║
+          ╚════════════════════════════════════════════════════════╝
+
+          PROVISIONING METRICS:
+          ────────────────────────────────────────────────────────
+            Traditional VM:
+              • Time: {{ traditional_provision_duration }} seconds
+
+            Imagemode VM (Bootc):
+              • Time: {{ imagemode_provision_duration }} seconds
+
+            {% if traditional_provision_duration != 'N/A' and imagemode_provision_duration != 'N/A' and (traditional_provision_duration | int) > 0 and (imagemode_provision_duration | int) > 0 %}
+            Provisioning Comparison:
+              {% if (traditional_provision_duration | int) > (imagemode_provision_duration | int) %}
+              • Bootc provisioned {{ (((traditional_provision_duration | int) - (imagemode_provision_duration | int)) / (traditional_provision_duration | int) * 100) | round(0) }}% faster
+              {% elif (imagemode_provision_duration | int) > (traditional_provision_duration | int) %}
+              • Traditional provisioned {{ (((imagemode_provision_duration | int) - (traditional_provision_duration | int)) / (imagemode_provision_duration | int) * 100) | round(0) }}% faster
+              {% else %}
+              • Both took the same time
+              {% endif %}
+            {% endif %}
+
+          UPDATE METRICS:
+          ────────────────────────────────────────────────────────
+            Traditional Update (DNF):
+              • Duration: {{ traditional_update_duration }} seconds
+              • Method: Package-by-package
+              • Atomic: No
+              • Rollback: Manual
+
+            Bootc Update (Image-Based):
+              • Staging Duration: {{ imagemode_operation_duration }} seconds
+              • Reboot Duration: {{ imagemode_reboot_duration }} seconds
+              • Total Duration: {{ imagemode_total_duration }} seconds
+              • Method: Container image switch
+              • Atomic: Yes
+              • Rollback: Automatic
+
+            {% if traditional_update_duration != 'N/A' and imagemode_total_duration != 'N/A' and (traditional_update_duration | int) > 0 %}
+            Update Speed Improvement:
+              • Bootc is {{ (((traditional_update_duration | int) - (imagemode_total_duration | int)) / (traditional_update_duration | int) * 100) | round(0) }}% faster
+              • Time saved: {{ (traditional_update_duration | int) - (imagemode_total_duration | int) }} seconds
+            {% endif %}
+
+          VMs:
+            • Traditional: http://{{ hostvars[groups['traditional'][0]].ansible_host }}
+            • Imagemode: http://{{ hostvars[groups['imagemode'][0]].ansible_host }}
+
+          Registry: http://{{ registry_host }}:{{ registry_port }}/v2/_catalog
+
+          Optional Next Steps:
+            • Workload Discovery: ansible-playbook playbooks/07-discover-workloads.yaml
+            • Rollback Demo: ansible-playbook playbooks/06-update-imagemode.yaml -e "perform_rollback=true"
+            • Cleanup: ansible-playbook playbooks/99-cleanup.yaml

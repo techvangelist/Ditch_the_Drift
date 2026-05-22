@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>RHEL 10 Image Mode - imagemode_v2</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 0;
+            background: linear-gradient(135deg, #11998e 0%, #38ef7d 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .container {
+            background-color: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+            max-width: 800px;
+            margin: 20px;
+        }
+        h1 {
+            color: #11998e;
+            margin-top: 0;
+            border-bottom: 3px solid #11998e;
+            padding-bottom: 15px;
+        }
+        h2 {
+            color: #333;
+            font-size: 1.3em;
+        }
+        .info {
+            background-color: #e8fff8;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            border-left: 5px solid #11998e;
+        }
+        .info strong {
+            color: #11998e;
+        }
+        .version {
+            background-color: #38ef7d;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            display: inline-block;
+            font-weight: bold;
+            margin: 10px 0;
+            animation: pulse 2s ease-in-out infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        ul {
+            line-height: 1.8;
+        }
+        .badge {
+            background-color: #11998e;
+            color: white;
+            padding: 3px 10px;
+            border-radius: 5px;
+            font-size: 0.9em;
+            margin-left: 10px;
+        }
+        .new-badge {
+            background-color: #ff6b6b;
+            color: white;
+            padding: 2px 8px;
+            border-radius: 3px;
+            font-size: 0.8em;
+            font-weight: bold;
+            margin-left: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>RHEL 10 Demo Server - UPDATED!</h1>
+        <div class="version">Version imagemode_v2</div>
+        <h2>Image-Based Management Mode <span class="badge">UPDATED IMAGE</span></h2>
+
+        <div class="info">
+            <strong>Update Method:</strong> Bootc (Container Image)<br>
+            <strong>Image Name:</strong> rhel10-webserver<br>
+            <strong>Image Version:</strong> imagemode_v2 <span class="new-badge">NEW</span><br>
+            <strong>Build Date:</strong> 2026<br>
+            <strong>Apache Version:</strong> 2.4.x<br>
+            <strong>Update Time:</strong> 5-30 seconds ⚡
+        </div>
+
+        <h3>What's New in Version 2:</h3>
+        <ul>
+            <li><strong>Additional Tools:</strong> tcpdump, traceroute, bind-utils, wget <span class="new-badge">NEW</span></li>
+            <li><strong>Security Updates:</strong> Latest patches applied</li>
+            <li><strong>Performance:</strong> Optimized configuration</li>
+            <li><strong>Updated Design:</strong> Green gradient theme (vs. purple v1)</li>
+        </ul>
+
+        <h3>Features of This Image:</h3>
+        <ul>
+            <li><strong>Atomic Updates:</strong> All-or-nothing deployment</li>
+            <li><strong>Pre-tested:</strong> Golden image validated before deployment</li>
+            <li><strong>Reproducible:</strong> Consistent state across all systems</li>
+            <li><strong>Rollback:</strong> Automatic rollback on failure</li>
+            <li><strong>Immutable:</strong> Read-only OS, container-like patterns</li>
+        </ul>
+
+        <h3>Included Components:</h3>
+        <ul>
+            <li>Apache HTTP Server with mod_ssl</li>
+            <li>Firewalld for security</li>
+            <li>Cockpit web console</li>
+            <li>Bootc for image management</li>
+            <li>Podman for containers</li>
+            <li>Network diagnostics (tcpdump, traceroute) <span class="new-badge">NEW</span></li>
+            <li>DNS tools (bind-utils) <span class="new-badge">NEW</span></li>
+        </ul>
+
+        <p style="color: #666; margin-top: 30px; padding-top: 20px; border-top: 1px solid #ddd; text-align: center;">
+            <em>Updated via Atomic Bootc Deployment | Summit 2026 Demo</em>
+        </p>
+    </div>
+</body>
+</html>

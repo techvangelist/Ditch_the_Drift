@@ -1,0 +1,45 @@
+---
+# Setup Infrastructure - Registry and Client Configuration
+# This is the prerequisite for all other playbooks
+
+- name: Setup Container Registry
+  hosts: registry
+  gather_facts: true
+  become: true
+  tags: [infrastructure, setup, registry]
+
+  roles:
+    - role: registry
+
+- name: Configure Registry Client on Build Host
+  hosts: builder
+  gather_facts: true
+  become: true
+  tags: [infrastructure, setup, registry_client]
+
+  roles:
+    - role: registry_client
+
+- name: Display setup summary
+  hosts: localhost
+  gather_facts: false
+  tags: [infrastructure, setup]
+
+  tasks:
+    - name: Show infrastructure status
+      ansible.builtin.debug:
+        msg: |
+          ╔════════════════════════════════════════════════════════╗
+          ║   Infrastructure Setup Complete                        ║
+          ╚════════════════════════════════════════════════════════╝
+
+          Registry: {{ registry_host }}:{{ registry_port }}
+
+          Registry Client Configured:
+            - Build host ({{ groups['builder'][0] }})
+
+          Note: Demo VMs will be configured after provisioning
+
+          Next Steps:
+            1. Build bootc images: ansible-playbook playbooks/01-build-images.yaml
+            2. Provision VMs: ansible-playbook playbooks/02-provision-vms.yaml

@@ -1,0 +1,78 @@
+---
+# Registry role - Setup container registry server
+
+- name: Display registry setup info
+  ansible.builtin.debug:
+    msg: |
+      ╔════════════════════════════════════════════════════════╗
+      ║   Setting up Container Registry                        ║
+      ╚════════════════════════════════════════════════════════╝
+
+      Host: {{ inventory_hostname }}
+      Registry: {{ registry_host }}:{{ registry_port }}
+      Image: {{ registry_image }}
+
+- name: Ensure podman is installed
+  ansible.builtin.dnf:
+    name: podman
+    state: present
+
+- name: Create registry data directory
+  ansible.builtin.file:
+    path: "{{ registry_data_dir }}"
+    state: directory
+    mode: '0755'
+
+- name: Check if registry container exists
+  ansible.builtin.command:
+    cmd: podman ps -a --filter "name={{ registry_container_name }}" --format "{% raw %}{{.Names}}{% endraw %}"
+  register: registry_check
+  changed_when: false
+  failed_when: false
+
+- name: Stop and remove existing registry container
+  ansible.builtin.command:
+    cmd: podman rm -f {{ registry_container_name }}
+  when: registry_container_name in registry_check.stdout
+  changed_when: true
+
+- name: Start registry container
+  ansible.builtin.command:
+    cmd: >
+      podman run -d
+      --name {{ registry_container_name }}
+      --restart=always
+      -p {{ registry_port }}:5000
+      -v {{ registry_data_dir }}:/var/lib/registry:Z
+      {{ registry_image }}
+  changed_when: true
+
+- name: Configure firewall for registry
+  ansible.posix.firewalld:
+    port: "{{ registry_port }}/tcp"
+    permanent: true
+    state: enabled
+    immediate: true
+  when: ansible_facts.services['firewalld.service'] is defined
+
+- name: Verify registry is running
+  ansible.builtin.uri:
+    url: "http://{{ registry_host }}:{{ registry_port }}/v2/"
+    status_code: 200
+  retries: 5
+  delay: 3
+  register: registry_status
+  until: registry_status.status == 200
+
+- name: Display registry status
+  ansible.builtin.debug:
+    msg: |
+      ╔════════════════════════════════════════════════════════╗
+      ║   Registry Setup Complete                              ║
+      ╚════════════════════════════════════════════════════════╝
+
+      ✓ Registry running at {{ registry_host }}:{{ registry_port }}
+      ✓ Container: {{ registry_container_name }}
+      ✓ Data directory: {{ registry_data_dir }}
+
+      Test: curl http://{{ registry_host }}:{{ registry_port }}/v2/_catalog

@@ -1,0 +1,10 @@
+---
+# Default variables for bootc_builder role
+
+bootc_image_versions:
+  - imagemode_v1
+  - imagemode_v2
+
+build_dir: /tmp/bootc-build
+build_timeout: 1800
+force_rebuild: false

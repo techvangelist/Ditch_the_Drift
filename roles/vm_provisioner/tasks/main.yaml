@@ -1,0 +1,107 @@
+---
+# VM Provisioner role - Provision VMs via virt-install
+
+- name: Display VM provisioning info
+  ansible.builtin.debug:
+    msg: |
+      ╔════════════════════════════════════════════════════════╗
+      ║   Provisioning Virtual Machine                         ║
+      ╚════════════════════════════════════════════════════════╝
+
+      Host: {{ inventory_hostname }}
+      VM: {{ vm_name }}
+      Type: {{ vm_type }}
+      IP: {{ vm_ip }}
+
+- name: Check if VM already exists
+  ansible.builtin.command:
+    cmd: virsh list --all --name
+  register: existing_vms
+  changed_when: false
+
+- name: Provision VM if it doesn't exist
+  when: vm_name not in existing_vms.stdout_lines
+  block:
+    - name: Record provisioning start time
+      ansible.builtin.set_fact:
+        provision_start_time: "{{ ansible_date_time.epoch }}"
+
+    - name: Copy kickstart file to temporary location
+      ansible.builtin.copy:
+        src: "kickstart-{{ vm_type }}.cfg"
+        dest: "/tmp/kickstart-{{ vm_name }}.cfg"
+        mode: '0644'
+
+    - name: Provision {{ vm_name }} using virt-install
+      ansible.builtin.command:
+        cmd: >
+          virt-install
+          --name={{ vm_name }}
+          --memory={{ vm_memory }}
+          --vcpus={{ vm_vcpus }}
+          --disk size={{ vm_disk_size }},pool={{ vm_storage_pool }}
+          --location={{ rhel_iso_path }}
+          --initrd-inject=/tmp/kickstart-{{ vm_name }}.cfg
+          --extra-args="inst.ks=file:/kickstart-{{ vm_name }}.cfg console=ttyS0"
+          --network bridge={{ vm_network }}
+          --graphics {{ vm_graphics }}
+          --console {{ vm_console }}
+          --noautoconsole
+          --wait=-1
+      register: virt_install_result
+      changed_when: true
+      async: "{{ vm_install_timeout }}"
+      poll: 0
+
+    - name: Wait for VM installation to complete
+      ansible.builtin.async_status:
+        jid: "{{ virt_install_result.ansible_job_id }}"
+      register: install_status
+      until: install_status.finished
+      retries: 180
+      delay: 10
+
+    - name: Remove temporary kickstart file
+      ansible.builtin.file:
+        path: "/tmp/kickstart-{{ vm_name }}.cfg"
+        state: absent
+
+    - name: Wait for VM to be SSH accessible
+      ansible.builtin.wait_for:
+        host: "{{ vm_ip }}"
+        port: 22
+        delay: 10
+        timeout: 300
+
+    - name: Calculate provisioning duration
+      ansible.builtin.set_fact:
+        provision_duration: "{{ ansible_date_time.epoch | int - provision_start_time | int }}"
+      delegate_to: localhost
+      delegate_facts: true
+
+- name: Set provisioning duration to 0 if VM already existed
+  ansible.builtin.set_fact:
+    provision_duration: 0
+  delegate_to: localhost
+  delegate_facts: true
+  when: vm_name in existing_vms.stdout_lines
+
+- name: Display VM status
+  ansible.builtin.command:
+    cmd: virsh list --all
+  register: vm_list
+  changed_when: false
+
+- name: Show provisioning result
+  ansible.builtin.debug:
+    msg: |
+      ╔════════════════════════════════════════════════════════╗
+      ║   VM Provisioning Complete                             ║
+      ╚════════════════════════════════════════════════════════╝
+
+      VM: {{ vm_name }}
+      IP: {{ vm_ip }}
+      Status: {{ 'Created' if vm_name not in existing_vms.stdout_lines else 'Already exists' }}
+      {% if vm_name not in existing_vms.stdout_lines %}Provisioning Duration: {{ hostvars['localhost']['provision_duration'] }} seconds{% endif %}
+
+      {{ vm_list.stdout }}

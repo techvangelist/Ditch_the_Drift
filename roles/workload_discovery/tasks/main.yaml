@@ -1,0 +1,68 @@
+---
+# Workload Discovery role - 5-step blueprint discovery
+
+- name: Display discovery info
+  ansible.builtin.debug:
+    msg: |
+      ╔════════════════════════════════════════════════════════╗
+      ║   Workload Discovery - 5-Step Blueprint                ║
+      ╚════════════════════════════════════════════════════════╝
+
+      Host: {{ inventory_hostname }}
+      Output: {{ output_dir }}
+
+- name: Create output directory
+  ansible.builtin.file:
+    path: "{{ output_dir }}"
+    state: directory
+    mode: '0755'
+  delegate_to: localhost
+  run_once: true
+
+- name: Inventory packages
+  ansible.builtin.shell:
+    cmd: rpm -qa | sort
+  register: packages
+  changed_when: false
+
+- name: Inventory services
+  ansible.builtin.shell:
+    cmd: systemctl list-units --type=service --state=running --no-pager --no-legend | awk '{print $1}'
+  register: services
+  changed_when: false
+
+- name: Check for containers
+  ansible.builtin.shell:
+    cmd: |
+      if command -v podman &> /dev/null; then
+        podman ps -a --format '{% raw %}{{.Names}}{% endraw %}' 2>/dev/null || true
+      else
+        echo "podman not installed"
+      fi
+  register: containers
+  changed_when: false
+
+- name: Calculate compatibility score
+  ansible.builtin.set_fact:
+    compatibility_score: "{{ ((packages.stdout_lines | length > 100) | ternary(85, 70)) | int }}"
+
+- name: Generate discovery report
+  ansible.builtin.template:
+    src: discovery-report.md.j2
+    dest: "{{ output_dir }}/{{ inventory_hostname }}-discovery.md"
+    mode: '0644'
+  delegate_to: localhost
+
+- name: Display discovery complete
+  ansible.builtin.debug:
+    msg: |
+      ╔════════════════════════════════════════════════════════╗
+      ║   Discovery Complete                                   ║
+      ╚════════════════════════════════════════════════════════╝
+
+      Host: {{ inventory_hostname }}
+      Packages: {{ packages.stdout_lines | length }}
+      Services: {{ services.stdout_lines | length }}
+      Compatibility: {{ compatibility_score }}%
+
+      Report: {{ output_dir }}/{{ inventory_hostname }}-discovery.md

@@ -1,0 +1,30 @@
+---
+# Default variables for webserver role
+
+web_root: /var/www/html
+web_port: 80
+deployment_mode: traditional
+version: 1.0.0
+
+# Color schemes for different deployments
+color_schemes:
+  traditional_v1:
+    gradient_start: "#667eea"
+    gradient_end: "#764ba2"
+    primary_color: "#0066cc"
+    background_color: "#e8f4ff"
+  traditional_v2:
+    gradient_start: "#667eea"
+    gradient_end: "#764ba2"
+    primary_color: "#cc0000"
+    background_color: "#fff3cd"
+  imagemode_v1:
+    gradient_start: "#667eea"
+    gradient_end: "#764ba2"
+    primary_color: "#0066cc"
+    background_color: "#e8f4ff"
+  imagemode_v2:
+    gradient_start: "#11998e"
+    gradient_end: "#38ef7d"
+    primary_color: "#11998e"
+    background_color: "#e8fff8"

@@ -1,0 +1,6 @@
+---
+# Default variables for workload_discovery role
+
+output_dir: /tmp/discovery-reports
+compatibility_threshold: 70
+discovery_timestamp: "{{ ansible_date_time.iso8601 }}"

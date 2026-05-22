@@ -1,0 +1,5 @@
+---
+# Default variables for system_updater role
+
+new_version: 2.0.0
+deployment_mode: traditional

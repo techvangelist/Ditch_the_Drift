@@ -1,0 +1,62 @@
+---
+# Build a single bootc image version
+
+- name: Display building {{ image_version }}
+  ansible.builtin.debug:
+    msg: "Building {{ bootc_image_name }}:{{ image_version }}..."
+
+- name: Template Containerfile for {{ image_version }}
+  ansible.builtin.template:
+    src: "Containerfile.{{ image_version }}.j2"
+    dest: "{{ build_dir }}/Containerfile"
+    mode: '0644'
+
+- name: Copy HTML file for v2 (if needed)
+  ansible.builtin.copy:
+    src: index-v2.html
+    dest: "{{ build_dir }}/index-v2.html"
+    mode: '0644'
+  when: image_version == 'imagemode_v2'
+
+- name: Build bootc image {{ image_version }}
+  ansible.builtin.command:
+    cmd: >
+      podman build
+      {{ '--no-cache' if force_rebuild else '' }}
+      --volume /etc/pki/entitlement:/etc/pki/entitlement:Z
+      --volume /etc/rhsm:/etc/rhsm:Z
+      -f {{ build_dir }}/Containerfile
+      -t {{ registry_host }}:{{ registry_port }}/{{ bootc_image_name }}:{{ image_version }}
+      {{ build_dir }}
+  register: build_result
+  changed_when: build_result.rc == 0
+  failed_when: build_result.rc != 0
+  async: "{{ build_timeout }}"
+  poll: 10
+
+- name: Verify local image {{ image_version }} was built
+  ansible.builtin.command:
+    cmd: podman images --format json {{ registry_host }}:{{ registry_port }}/{{ bootc_image_name }}:{{ image_version }}
+  register: local_image_check
+  changed_when: false
+  failed_when: local_image_check.stdout == "[]" or local_image_check.stdout == ""
+
+- name: Push image {{ image_version }} to registry
+  ansible.builtin.command:
+    cmd: podman push {{ registry_host }}:{{ registry_port }}/{{ bootc_image_name }}:{{ image_version }}
+  register: push_result
+  changed_when: true
+  failed_when: push_result.rc != 0
+  retries: 3
+  delay: 5
+  until: push_result.rc == 0
+
+- name: Verify image {{ image_version }} in registry
+  ansible.builtin.uri:
+    url: "http://{{ registry_host }}:{{ registry_port }}/v2/{{ bootc_image_name }}/tags/list"
+    return_content: true
+  register: verify_result
+  retries: 5
+  delay: 2
+  until: verify_result.status == 200 and image_version in verify_result.json.tags
+  failed_when: image_version not in verify_result.json.tags

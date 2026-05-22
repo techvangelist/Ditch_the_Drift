@@ -1,0 +1,77 @@
+---
+# Global variables for Ditch_the_Drift demo
+# COPY this file to all.yaml and update with your actual values
+
+# Registry configuration
+registry_host: YOUR_REGISTRY_HOST.DOMAIN  # e.g., registry.example.com
+registry_ip: 192.168.X.10  # Update with actual IP
+registry_port: 5000
+
+# Image configuration
+bootc_image_name: rhel10-webserver
+bootc_image_tag_v1: imagemode_v1
+bootc_image_tag_v2: imagemode_v2
+
+# VM configuration
+vm_traditional_ip: 192.168.X.30  # Update with actual IP
+vm_traditional_hostname: rhel10-traditional
+vm_imagemode_ip: 192.168.X.40  # Update with actual IP
+vm_imagemode_hostname: rhel10-imagemode
+
+# Demo user (password in vault.yaml)
+demo_username: demo
+demo_password: "{{ vault_demo_password }}"  # Reference to vault variable
+
+# RHSM configuration - UPDATE WITH YOUR VALUES
+rhsm_org: "YOUR_ORG_ID"  # Get from access.redhat.com
+rhsm_activation_key: "YOUR_ACTIVATION_KEY"  # Create at access.redhat.com
+
+# Web server configuration
+web_root: /var/www/html
+web_port: 80
+
+# Firewall services
+firewall_services:
+  - ssh
+  - http
+  - https
+  - cockpit
+
+# VM specifications
+vm_specs:
+  traditional:
+    name: rhel10-traditional
+    memory: 8192  # MB
+    vcpus: 4
+    disk_size: 30  # GB
+    ip: "{{ vm_traditional_ip }}"
+    hostname: "{{ vm_traditional_hostname }}"
+  imagemode:
+    name: rhel10-imagemode
+    memory: 8192  # MB
+    vcpus: 4
+    disk_size: 30  # GB
+    ip: "{{ vm_imagemode_ip }}"
+    hostname: "{{ vm_imagemode_hostname }}"
+
+# Package lists
+traditional_additional_packages:
+  - iotop-c
+  - curl
+  - wget
+  - nmap-ncat
+  - tcpdump
+  - rsync
+
+# Versions
+traditional_version_v1: "1.0.0"
+traditional_version_v2: "2.0.0"
+
+# Network configuration - UPDATE WITH YOUR VALUES
+network_gateway: 192.168.X.1  # Your network gateway
+network_netmask: 255.255.255.0
+network_dns: 192.168.X.15  # Your DNS server
+
+# ISO and installation paths (for KVM host)
+rhel_iso_path: /path/to/rhel-10.X-x86_64-dvd.iso  # Update with actual path
+vm_storage_pool: default  # Or your custom storage pool name

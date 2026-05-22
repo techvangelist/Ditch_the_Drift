@@ -1,0 +1,90 @@
+---
+# Ansible Inventory for RHEL 10 Immutable Infrastructure Demo
+# COPY this file to hosts.yaml and update with your actual values
+
+all:
+  vars:
+    # Global variables
+    ansible_user: demo
+    ansible_password: demo123  # Change this!
+    ansible_become: true
+    ansible_become_method: sudo
+    ansible_become_password: demo123  # Change this!
+    ansible_python_interpreter: /usr/bin/python3
+
+    # SSH connection settings for remote VMs via jump host
+    # Uncomment and configure if connecting through a jump host
+    # ansible_ssh_common_args: '-o ProxyCommand="ssh -W %h:%p -q YOUR_USER@YOUR_JUMP_HOST"'
+
+    # Demo configuration
+    demo_version_file: /etc/demo-version
+    web_root: /var/www/html
+    web_port: 80
+
+  children:
+    # Traditional package-based systems
+    traditional:
+      hosts:
+        rhel10-traditional:
+          ansible_host: 192.168.X.30  # Update with actual IP
+          deployment_mode: traditional
+          update_method: dnf
+          description: "Traditional package-based RHEL 10"
+
+      vars:
+        # Traditional-specific variables
+        package_manager: dnf
+        update_strategy: package-by-package
+        rollback_method: manual
+        update_reboot_required: sometimes
+
+    # Image-based systems (bootc)
+    imagemode:
+      hosts:
+        rhel10-imagemode:
+          ansible_host: 192.168.X.40  # Update with actual IP
+          deployment_mode: imagemode
+          update_method: bootc
+          description: "Image-based RHEL 10 with bootc"
+
+      vars:
+        # Image mode specific variables
+        image_registry: localhost
+        image_name: rhel10-webserver
+        current_image_version: "1.0.0"
+        target_image_version: "2.0.0"
+        update_strategy: atomic
+        rollback_method: automatic
+        update_reboot_required: always
+
+    # Container registry host
+    registry:
+      hosts:
+        YOUR_REGISTRY_HOST.DOMAIN:  # e.g., registry.example.com
+          ansible_host: 192.168.X.10  # Update with actual IP
+          ansible_user: YOUR_USERNAME  # Update with your username
+          ansible_become: true
+          ansible_become_method: sudo
+          description: "Container registry for bootc images"
+
+    # Build host for bootc images
+    builder:
+      hosts:
+        YOUR_BUILD_HOST.DOMAIN:  # e.g., builder.example.com
+          ansible_host: 192.168.X.26  # Update with actual IP
+          ansible_user: YOUR_USERNAME  # Update with your username
+          deployment_mode: traditional
+          update_method: dnf
+          description: "Build host for bootc container images"
+
+    # Demo group containing both types
+    demo_servers:
+      children:
+        traditional:
+        imagemode:
+
+      vars:
+        # Common demo variables
+        demo_environment: summit2026
+        monitoring_enabled: true
+        cockpit_enabled: true

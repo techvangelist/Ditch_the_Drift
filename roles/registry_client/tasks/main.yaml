@@ -1,0 +1,45 @@
+---
+# Registry Client role - Configure insecure registry access
+
+- name: Display registry client setup info
+  ansible.builtin.debug:
+    msg: |
+      ╔════════════════════════════════════════════════════════╗
+      ║   Configuring Registry Client Access                   ║
+      ╚════════════════════════════════════════════════════════╝
+
+      Host: {{ inventory_hostname }}
+      Registry: {{ registry_host }}:{{ registry_port }}
+
+- name: Ensure containers config directory exists
+  ansible.builtin.file:
+    path: /etc/containers/registries.conf.d
+    state: directory
+    mode: '0755'
+
+- name: Configure insecure registry access
+  ansible.builtin.template:
+    src: registry.conf.j2
+    dest: /etc/containers/registries.conf.d/{{ registry_host }}.conf
+    mode: '0644'
+  notify: Reload podman
+
+- name: Verify registry is accessible
+  ansible.builtin.command:
+    cmd: "curl -s http://{{ registry_host }}:{{ registry_port }}/v2/"
+  register: registry_test
+  changed_when: false
+  failed_when: registry_test.rc != 0
+  retries: 3
+  delay: 2
+
+- name: Display client configuration status
+  ansible.builtin.debug:
+    msg: |
+      ╔════════════════════════════════════════════════════════╗
+      ║   Registry Client Configured                           ║
+      ╚════════════════════════════════════════════════════════╝
+
+      ✓ Registry access configured: {{ registry_host }}:{{ registry_port }}
+      ✓ Insecure registry: enabled
+      ✓ Connectivity: verified

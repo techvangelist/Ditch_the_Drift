@@ -1,0 +1,91 @@
+---
+# System Updater role - Traditional DNF package updates
+
+- name: Display update information
+  ansible.builtin.debug:
+    msg: |
+      ╔════════════════════════════════════════════════════════╗
+      ║   Traditional Package Update                           ║
+      ╚════════════════════════════════════════════════════════╝
+
+      Host: {{ inventory_hostname }}
+      Target Version: {{ new_version }}
+      Method: DNF package-by-package updates
+
+- name: Record start time
+  ansible.builtin.set_fact:
+    update_start_time: "{{ ansible_date_time.epoch }}"
+
+- name: Update all packages
+  ansible.builtin.dnf:
+    name: "*"
+    state: latest
+    update_only: true
+    disable_gpg_check: true
+  register: system_update
+  async: 1800
+  poll: 10
+
+- name: Install additional packages
+  ansible.builtin.dnf:
+    name: "{{ traditional_additional_packages }}"
+    state: present
+    disable_gpg_check: true
+
+- name: Include webserver role to update content
+  ansible.builtin.include_role:
+    name: webserver
+  vars:
+    version: "{{ new_version }}"
+
+- name: Calculate update duration
+  ansible.builtin.set_fact:
+    update_duration: "{{ ansible_date_time.epoch | int - update_start_time | int }}"
+
+- name: Check if reboot needed
+  block:
+    - name: Get installed kernel
+      ansible.builtin.shell:
+        cmd: rpm -q kernel | tail -1
+      register: installed_kernel
+      changed_when: false
+
+    - name: Get running kernel
+      ansible.builtin.command:
+        cmd: uname -r
+      register: running_kernel
+      changed_when: false
+
+    - name: Set reboot flag
+      ansible.builtin.set_fact:
+        needs_reboot: "{{ installed_kernel.stdout not in running_kernel.stdout }}"
+
+- name: Create update log
+  ansible.builtin.copy:
+    dest: /var/log/demo-update.log
+    mode: '0644'
+    content: |
+      Traditional Update Log
+      ======================
+      Timestamp: {{ ansible_date_time.iso8601 }}
+      New Version: {{ new_version }}
+      Duration: {{ update_duration }} seconds
+      Packages Added: {{ traditional_additional_packages | join(', ') }}
+      Reboot Required: {{ needs_reboot }}
+      Method: Package-by-package with DNF
+
+- name: Display summary
+  ansible.builtin.debug:
+    msg: |
+      ╔════════════════════════════════════════════════════════╗
+      ║   Update Complete - Traditional                        ║
+      ╚════════════════════════════════════════════════════════╝
+
+      ✓ System packages updated
+      ✓ Additional packages: {{ traditional_additional_packages | join(', ') }}
+      ✓ Web content updated to v{{ new_version }}
+      ✓ Duration: {{ update_duration }} seconds
+
+      {% if needs_reboot %}⚠ REBOOT REQUIRED for kernel updates{% else %}No reboot required{% endif %}
+
+      Access: http://{{ ansible_host }}

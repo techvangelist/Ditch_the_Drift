@@ -1,0 +1,84 @@
+---
+# Webserver role - Deploy Apache with demo content
+
+- name: Display webserver deployment info
+  ansible.builtin.debug:
+    msg: |
+      ╔════════════════════════════════════════════════════════╗
+      ║   Deploying Web Server                                 ║
+      ╚════════════════════════════════════════════════════════╝
+
+      Host: {{ inventory_hostname }}
+      Mode: {{ deployment_mode }}
+      Version: {{ version }}
+
+- name: Ensure httpd packages installed
+  ansible.builtin.dnf:
+    name:
+      - httpd
+      - mod_ssl
+    state: present
+
+- name: Include firewall role
+  ansible.builtin.include_role:
+    name: firewall
+
+- name: Deploy web content from template
+  ansible.builtin.template:
+    src: index.html.j2
+    dest: "{{ web_root }}/index.html"
+    owner: apache
+    group: apache
+    mode: '0644'
+  notify: Restart Apache
+
+- name: Create version file
+  ansible.builtin.copy:
+    dest: /etc/demo-version
+    content: "{{ version }}\n"
+    mode: '0644'
+
+- name: Configure Apache security headers (v2 only)
+  ansible.builtin.copy:
+    dest: /etc/httpd/conf.d/security.conf
+    mode: '0644'
+    content: |
+      # Security headers
+      <IfModule mod_headers.c>
+          Header always set X-Frame-Options "SAMEORIGIN"
+          Header always set X-Content-Type-Options "nosniff"
+          Header always set X-XSS-Protection "1; mode=block"
+      </IfModule>
+      ServerTokens Prod
+      ServerSignature Off
+  when: "'v2' in version or 'v2.0' in version or '2.0' in version"
+  notify: Restart Apache
+
+- name: Ensure Apache is enabled and started
+  ansible.builtin.systemd:
+    name: httpd
+    state: started
+    enabled: true
+
+- name: Verify web server is responding
+  ansible.builtin.uri:
+    url: "http://localhost"
+    return_content: true
+    status_code: 200
+  register: web_test
+  retries: 3
+  delay: 5
+
+- name: Display deployment status
+  ansible.builtin.debug:
+    msg: |
+      ╔════════════════════════════════════════════════════════╗
+      ║   Web Server Deployed                                  ║
+      ╚════════════════════════════════════════════════════════╝
+
+      ✓ Apache installed and running
+      ✓ Web content deployed: {{ deployment_mode }} v{{ version }}
+      ✓ Firewall configured
+      ✓ Accessibility verified
+
+      Access: http://{{ ansible_host }}

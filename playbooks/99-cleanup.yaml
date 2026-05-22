@@ -1,0 +1,64 @@
+---
+# Cleanup - Destroy VMs and Reset Demo Environment
+
+- name: Destroy VMs
+  hosts: registry
+  gather_facts: false
+  become: true
+  tags: [cleanup, vms]
+
+  vars:
+    cleanup_vms:
+      - "{{ vm_specs.traditional.name }}"
+      - "{{ vm_specs.imagemode.name }}"
+
+  tasks:
+    - name: Display cleanup info
+      ansible.builtin.debug:
+        msg: |
+          ╔════════════════════════════════════════════════════════╗
+          ║   Cleaning Up Demo Environment                         ║
+          ╚════════════════════════════════════════════════════════╝
+
+          Destroying VMs:
+          {% for vm in cleanup_vms %}
+            - {{ vm }}
+          {% endfor %}
+
+    - name: Get list of existing VMs
+      ansible.builtin.command:
+        cmd: virsh list --all --name
+      register: existing_vms
+      changed_when: false
+
+    - name: Destroy and undefine VMs
+      ansible.builtin.command:
+        cmd: virsh destroy {{ item }}
+      loop: "{{ cleanup_vms }}"
+      when: item in existing_vms.stdout_lines
+      failed_when: false
+      changed_when: true
+
+    - name: Undefine VMs
+      ansible.builtin.command:
+        cmd: virsh undefine {{ item }} --remove-all-storage
+      loop: "{{ cleanup_vms }}"
+      when: item in existing_vms.stdout_lines
+      failed_when: false
+      changed_when: true
+
+    - name: Display cleanup result
+      ansible.builtin.debug:
+        msg: |
+          ╔════════════════════════════════════════════════════════╗
+          ║   Cleanup Complete                                     ║
+          ╚════════════════════════════════════════════════════════╝
+
+          ✓ VMs destroyed and undefined
+          ✓ Storage removed
+
+          Registry container still running (run manually to stop if needed):
+            sudo podman stop registry && sudo podman rm registry
+
+          To rebuild demo:
+            ansible-playbook playbooks/08-full-demo.yaml

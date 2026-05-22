@@ -1,0 +1,60 @@
+---
+# Bootc Builder role - Build and push bootc container images
+
+- name: Display build info
+  ansible.builtin.debug:
+    msg: |
+      ╔════════════════════════════════════════════════════════╗
+      ║   Building Bootc Images                                ║
+      ╚════════════════════════════════════════════════════════╝
+
+      Host: {{ inventory_hostname }}
+      Registry: {{ registry_host }}:{{ registry_port }}
+      Image: {{ bootc_image_name }}
+      Versions: {{ bootc_image_versions | join(', ') }}
+
+- name: Include registry_client role
+  ansible.builtin.include_role:
+    name: registry_client
+
+- name: Create build directory
+  ansible.builtin.file:
+    path: "{{ build_dir }}"
+    state: directory
+    mode: '0755'
+
+- name: Build bootc images
+  block:
+    - name: Check if image exists in registry (skip if not forcing rebuild)
+      ansible.builtin.uri:
+        url: "http://{{ registry_host }}:{{ registry_port }}/v2/{{ bootc_image_name }}/tags/list"
+        return_content: true
+      register: image_tags
+      failed_when: false
+      when: not force_rebuild
+
+    - name: Build each bootc image version
+      include_tasks: build_image.yaml
+      loop: "{{ bootc_image_versions }}"
+      loop_control:
+        loop_var: image_version
+
+  always:
+    - name: Clean up build directory
+      ansible.builtin.file:
+        path: "{{ build_dir }}"
+        state: absent
+
+- name: Display build summary
+  ansible.builtin.debug:
+    msg: |
+      ╔════════════════════════════════════════════════════════╗
+      ║   Bootc Images Built Successfully                      ║
+      ╚════════════════════════════════════════════════════════╝
+
+      Images pushed to {{ registry_host }}:{{ registry_port }}/{{ bootc_image_name }}:
+      {% for version in bootc_image_versions %}
+        - {{ version }}
+      {% endfor %}
+
+      Verify: curl http://{{ registry_host }}:{{ registry_port }}/v2/_catalog

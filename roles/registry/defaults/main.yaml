@@ -1,0 +1,7 @@
+---
+# Default variables for registry role
+
+registry_port: 5000
+registry_image: docker.io/library/registry:2
+registry_data_dir: /var/lib/registry
+registry_container_name: registry

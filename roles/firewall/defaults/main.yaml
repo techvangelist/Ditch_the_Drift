@@ -1,0 +1,9 @@
+---
+# Default variables for firewall role
+
+firewall_default_zone: public
+firewall_services:
+  - ssh
+  - http
+  - https
+  - cockpit

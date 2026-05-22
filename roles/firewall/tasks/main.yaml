@@ -1,0 +1,50 @@
+---
+# Firewall role - Configure firewalld services
+
+- name: Display firewall setup info
+  ansible.builtin.debug:
+    msg: |
+      ╔════════════════════════════════════════════════════════╗
+      ║   Configuring Firewall                                 ║
+      ╚════════════════════════════════════════════════════════╝
+
+      Host: {{ inventory_hostname }}
+      Services: {{ firewall_services | join(', ') }}
+
+- name: Ensure firewalld is installed
+  ansible.builtin.dnf:
+    name: firewalld
+    state: present
+
+- name: Ensure firewalld is running
+  ansible.builtin.systemd:
+    name: firewalld
+    state: started
+    enabled: true
+
+- name: Set default zone
+  ansible.builtin.command:
+    cmd: firewall-cmd --set-default-zone={{ firewall_default_zone }}
+  register: zone_result
+  changed_when: "'ZONE_ALREADY_SET' not in zone_result.stderr"
+  failed_when: false
+
+- name: Configure firewall services
+  ansible.posix.firewalld:
+    service: "{{ item }}"
+    permanent: true
+    state: enabled
+    immediate: true
+    zone: "{{ firewall_default_zone }}"
+  loop: "{{ firewall_services }}"
+
+- name: Display firewall status
+  ansible.builtin.debug:
+    msg: |
+      ╔════════════════════════════════════════════════════════╗
+      ║   Firewall Configured                                  ║
+      ╚════════════════════════════════════════════════════════╝
+
+      ✓ Default zone: {{ firewall_default_zone }}
+      ✓ Services enabled: {{ firewall_services | join(', ') }}
+      ✓ Firewalld: running

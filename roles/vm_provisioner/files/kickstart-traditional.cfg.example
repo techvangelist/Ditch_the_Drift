@@ -1,0 +1,142 @@
+# Kickstart file for RHEL 10 Traditional VM
+# This configures a traditional package-based RHEL 10 installation
+# COPY this file to kickstart-traditional.cfg and update with your values
+
+# Use text mode installation
+text
+
+# System language
+lang en_US.UTF-8
+
+# Keyboard layout
+keyboard us
+
+# System timezone
+timezone America/Chicago --utc
+
+# Root password (encrypted)
+# Generate with: python3 -c 'import crypt; print(crypt.crypt("YOUR_PASSWORD", crypt.mksalt(crypt.METHOD_SHA512)))'
+rootpw --iscrypted $6$REPLACE_WITH_YOUR_ENCRYPTED_PASSWORD
+
+# Create demo user
+# Generate password with same command as above
+user --name=demo --groups=wheel --iscrypted --password=$6$REPLACE_WITH_YOUR_ENCRYPTED_PASSWORD
+
+# Add SSH public keys for demo user (optional)
+# sshkey --username=demo "ssh-ed25519 YOUR_PUBLIC_KEY_HERE user@hostname"
+
+# Network configuration
+# Option 1: DHCP (recommended for testing)
+network --bootproto=dhcp --device=eth0 --onboot=yes --hostname=traditional.demo.local
+
+# Option 2: Static IP (update with your network settings)
+# network --bootproto=static --ip=192.168.X.30 --netmask=255.255.255.0 --gateway=192.168.X.1 --nameserver=192.168.X.15 --onboot=yes --hostname=traditional.demo.local --activate
+
+# Firewall configuration
+firewall --enabled --service=ssh,http,cockpit
+
+# SELinux configuration
+selinux --enforcing
+
+# Red Hat Subscription Management
+# Option 1: Using activation key (recommended)
+syspurpose --role="Red Hat Enterprise Linux Server" --sla="Standard" --usage="Development/Test"
+rhsm --organization=YOUR_ORG_ID --activation-key=YOUR_ACTIVATION_KEY
+
+# Option 2: Using username/password
+# rhsm --username=YOUR_USERNAME --password=YOUR_PASSWORD
+
+# System bootloader configuration
+bootloader --location=mbr --boot-drive=vda
+
+# Clear existing partitions
+clearpart --all --initlabel --drives=vda
+
+# Disk partitioning
+autopart --type=lvm
+
+# Reboot after installation
+reboot
+
+# Package selection
+%packages
+@^minimal-environment
+httpd
+firewalld
+vim
+tmux
+cockpit
+cockpit-system
+python3
+ansible-core
+openssh-server
+%end
+
+# Post-installation script
+%post --log=/root/ks-post.log
+
+# Enable services
+systemctl enable sshd
+systemctl enable firewalld
+systemctl enable cockpit.socket
+
+# Configure SSH
+echo "PermitRootLogin yes" >> /etc/ssh/sshd_config
+echo "PasswordAuthentication yes" >> /etc/ssh/sshd_config
+
+# Add demo user to sudoers
+echo "demo ALL=(ALL) NOPASSWD: ALL" > /etc/sudoers.d/demo
+chmod 0440 /etc/sudoers.d/demo
+
+# Create a simple demo web page
+mkdir -p /var/www/html
+cat > /var/www/html/index.html << 'EOF'
+<!DOCTYPE html>
+<html>
+<head>
+    <title>RHEL 10 Traditional Mode</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 50px;
+            background-color: #f0f0f0;
+        }
+        .container {
+            background-color: white;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        h1 { color: #cc0000; }
+        .info { background-color: #e8e8e8; padding: 15px; margin: 10px 0; border-radius: 5px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>RHEL 10 Demo Server</h1>
+        <h2>Traditional Package Management Mode</h2>
+        <div class="info">
+            <strong>Update Method:</strong> DNF/YUM package manager<br>
+            <strong>Hostname:</strong> traditional.demo.local<br>
+            <strong>Version:</strong> 1.0.0<br>
+            <strong>Last Updated:</strong> Initial Installation
+        </div>
+        <p>This server uses traditional package-based updates.</p>
+        <ul>
+            <li>Individual package updates</li>
+            <li>Potential for dependency conflicts</li>
+            <li>Configuration drift over time</li>
+            <li>Manual rollback procedures</li>
+        </ul>
+    </div>
+</body>
+</html>
+EOF
+
+# Enable and start Apache (but don't start it now, will be done by Ansible)
+systemctl enable httpd
+
+# Create a version file for tracking
+echo "1.0.0" > /etc/demo-version
+
+%end
