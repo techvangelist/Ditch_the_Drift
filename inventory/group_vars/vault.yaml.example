@@ -14,10 +14,12 @@ vault_ssh_public_keys:
   - "ssh-ed25519 YOUR_PUBLIC_KEY_HERE user@hostname"
   - "ssh-rsa YOUR_PUBLIC_KEY_HERE user@hostname"
 
-# RHSM credentials (if not using activation key)
-vault_rhsm_username: YOUR_RHSM_USERNAME
-vault_rhsm_password: YOUR_RHSM_PASSWORD
+# Red Hat Container Registry credentials (registry.redhat.io)
+# Used for pulling base bootc images during image builds
+# Use your Red Hat Customer Portal username and password
+redhat_registry_username: YOUR_CUSTOMER_PORTAL_USERNAME
+redhat_registry_password: YOUR_CUSTOMER_PORTAL_PASSWORD
 
-# Registry credentials (if using authenticated registry)
+# Local registry credentials (if using authenticated local registry)
 vault_registry_username: YOUR_REGISTRY_USERNAME
 vault_registry_password: YOUR_REGISTRY_PASSWORD
